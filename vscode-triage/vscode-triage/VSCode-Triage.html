@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>报错诊断台 · VS Code Triage</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#142c31;--sea:#006d60;--muted:#54676b;--line:#d8e0dc;--paper:#f5f6f1;--mono:Consolas,"Liberation Mono",monospace}
+body{margin:0;background:var(--paper);font:15px/1.72 system-ui,"Microsoft YaHei",sans-serif;color:var(--ink)}
+.wrap{max-width:1230px;padding:0 40px;margin:auto}
+header{border-bottom:1px solid var(--line)}
+.top,.brand,.intro,.bar,.meta,.go,.heading,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top{height:74px}.brand{font-size:19px;font-weight:730;letter-spacing:-.4px}
+.logo{background:var(--sea);border-radius:9px;color:white;padding:8px;font:700 18px/1 var(--mono)}
+.offline{font-size:13px;color:var(--sea)}i{display:inline-block;background:#159675;width:7px;height:7px;border-radius:50%;margin:0 4px 2px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(29px,4vw,39px);letter-spacing:-1px;line-height:1.4}h2{font-size:19px}h3{font-size:15px}
+.intro{margin:36px 0 28px}.intro p{margin-top:6px;color:var(--muted)}
+button,input,textarea{font:inherit}button{background:none;border:0;color:var(--sea);font-weight:600;font-size:14px;cursor:pointer;padding:7px 10px;border-radius:7px}button:hover{background:#dfeee7}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible{outline:3px solid #189a87}
+#library{border:1px solid #b3c8bf;padding:9px 15px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.04fr);gap:34px;align-items:start}
+.tabs{display:flex;gap:20px;height:44px}.tabs button{font-size:16px;border-radius:0;color:var(--muted);padding:0 1px 8px}
+.tabs button[aria-pressed=true]{color:var(--sea);border-bottom:3px solid var(--sea)}
+.editor{margin-top:14px;background:#152c32;color:#e5f4f0;border-radius:13px;overflow:hidden}
+.editor:focus-within{box-shadow:0 0 0 3px #6ebfb2}.bar,.meta{font:13px/1.5 var(--mono);color:#b8d3d3;padding:6px 16px}.bar{border-bottom:1px solid #30464a}.meta{border-top:1px solid #30464a}
+.editor button,.code button{font-size:13px;color:#a6e4d3;padding:6px}.editor button:hover,.code button:hover{background:#354d52}
+textarea{font:14px/1.8 var(--mono);background:none;color:#f5f8ee;width:100%;height:248px;display:block;border:0;outline:0;resize:vertical;padding:18px 20px;overflow-wrap:anywhere;min-height:130px}
+textarea::placeholder{color:#b8c3c4}
+.go{margin:16px 0}.go span{color:var(--muted);font:13px var(--mono)}
+#run{background:var(--sea);font-size:16px;padding:12px 23px;color:white}#run:hover{background:#09564e}b{margin-left:18px}
+.hint,footer{font-size:13px;color:var(--muted)}.examples{margin-top:24px}.examples button{background:#fff;border:1px solid var(--line);margin:8px 6px 0 0;font-size:13px}.examples button:hover{border-color:var(--sea)}
+.result,dialog{background:white;border-radius:15px;border:1px solid var(--line);padding:16px 24px 21px;min-width:0}
+.heading{padding-bottom:10px;border-bottom:1px solid var(--line)}
+article{padding-top:18px}article+article{margin-top:22px;border-top:1px solid var(--line)}
+.tag{font-size:12px;display:inline-block;font-weight:600;background:#fdf0d9;color:#88511e;padding:2px 8px;border-radius:4px}.tag.ok{background:#dbf2e9;color:var(--sea)}.tag.info{color:#295b82;background:#eaf2ff}
+article h3{font-size:21px;margin:7px 0;line-height:1.45}article p,li{overflow-wrap:anywhere;color:#384e53}ol{margin:15px 0;padding-left:23px}li{margin:6px 0;padding-left:4px}li::marker{color:var(--sea);font-weight:bold}
+.code{background:#193237;border-radius:9px;color:white;padding:8px 14px;margin-top:14px}.code .row{color:#add3cc;font-size:12px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.65 var(--mono);margin:5px 0 9px}
+.check{background:#edf6f1;padding:11px 14px;border-left:3px solid #158471;border-radius:3px 7px 7px 3px;font-size:14px;margin-top:16px;color:#22544d}
+footer{margin-top:38px;padding:18px 0;border-top:1px solid var(--line)}
+dialog{width:min(530px,94vw);color:inherit;max-height:82vh}dialog::backdrop{background:#0d282d70}dialog input{margin:15px 0;border:1px solid #bccbc6;width:100%;padding:9px 12px;border-radius:6px}#items{max-height:49vh;overflow:auto}#items button{display:block;width:100%;text-align:left;padding:12px;border-bottom:1px solid #e2ece6}
+@media(max-width:820px){.wrap{padding:0 18px}.grid{grid-template-columns:1fr;gap:20px}.intro{margin:22px 0 16px;flex-wrap:wrap}.result{padding:14px 16px}textarea{height:190px}.brand{font-size:16px;gap:7px}.offline{font-size:11px}.top{height:61px;gap:4px}footer{flex-wrap:wrap}.intro p{font-size:14px}.go{margin:12px 0}.examples{margin-top:12px}#library{padding:4px 8px}.heading{scroll-margin-top:10px}}
+
+</style>
+</head>
+<body>
+<header><div class="wrap top"><div class="brand"><span class="logo">&gt;_</span> VS Code Triage</div><span class="offline"><i></i> 本地处理 · 不上传日志</span></div></header>
+<main class="wrap">
+<div class="intro"><div><h1>报错诊断台</h1><p>粘贴终端输出或配置文件，找出优先检查的环节。</p></div><button id="library">查看诊断示例 ↗</button></div>
+<section class="grid">
+<div class="input">
+<div class="tabs"><button id="log" aria-pressed="true">终端日志</button><button id="config" aria-pressed="false">配置检查</button></div>
+<div class="editor">
+<div class="bar"><span id="origin">示例</span><button id="clear">清空</button></div>
+<textarea id="entry" aria-label="待诊断内容" spellcheck="false" autocapitalize="off" placeholder="粘贴完整编译命令和第一条报错…"></textarea>
+<div class="meta"><button id="load">打开文本文件</button><input type="file" id="file" accept=".txt,.log,.json,.jsonc" hidden><span id="count"></span></div>
+</div>
+<div class="go"><span>Ctrl / ⌘ + Enter</span><button id="run">开始诊断 <b>→</b></button></div>
+<p class="hint" id="hint"></p>
+<div class="examples"><h3>试一条示例</h3><div id="examples"></div></div>
+</div>
+<section class="result"><div class="heading"><h2>诊断结果</h2><button id="export">导出建议 ↓</button></div><div id="cards" aria-live="polite"></div></section>
+</section>
+<footer><span>VS Code Triage · v1.0</span> <span>规则匹配有局限。命令仅供核对，工具不会执行命令或修改系统。</span></footer>
+</main>
+<dialog id="dialog" aria-labelledby="dt"><div class="heading"><h2 id="dt">诊断示例</h2><button id="close">关闭 ×</button></div><input id="search" aria-label="搜索示例" placeholder="搜索问题、工具或错误关键字"><div id="items"></div></dialog>
+<script>
+// Each example doubles as a regression fixture. Never substitute log data into commands.
+const rules = [];
+function rule(id, group, title, pattern, example, why, steps, shell, command, check) {
+  rules.push({id, group, title, pattern, example, why, steps, shell, command, check});
+}
+const ps = 'PowerShell', pc = 'Python 终端', ux = 'Ubuntu / WSL';
+rule('ld-path','C / C++','链接器找不到输出目录', /(?:ld(?:\.exe)?[: ]|linker).*cannot open output file.*(?:no such file or directory|找不到指定的路径)/i,
+  'ld.exe: cannot open output file D:\\code\\���\\test.exe: No such file or directory\ncollect2.exe: error: ld returned 1 exit status\n终端进程启动失败(退出代码: -1)。',
+  '构建已经执行到链接阶段。优先检查 -o 指定的目录是否存在、路径是否乱码。单凭末尾的退出代码无法判断终端损坏。',
+  ['进入源文件目录。以下示例假设 test.c 存在，输出名尚未使用。','先用相对路径测试。若成功，任务的 cwd 设为 ${fileDirname}，输入用 ${fileBasename}，输出用 ${fileBasenameNoExtension}.exe。','若仍失败，在全英文短路径下复制一份测试，检查输出目录是否存在。'],
+  ps,'Get-Location\nTest-Path .\\test.c\ngcc -g test.c -o path_probe.exe\nif ($LASTEXITCODE -eq 0) { Get-Item .\\path_probe.exe }','编译退出代码为 0，新的 EXE 出现在预期目录。');
+rule('locked','C / C++','链接器没有写入权限',/cannot open output file.*(?:permission denied|access is denied|拒绝访问)/i,
+ 'ld.exe: cannot open output file test.exe: Permission denied','上一次运行可能尚未结束，也可能是目录没有写入权限。',['停止对应调试会话，关闭自己启动的测试程序。','尝试用未被占用的文件名编译。若仍失败，换到自己可写的项目目录。'],ps,'Get-Process -Name test -ErrorAction SilentlyContinue','停止占用后能重新生成同名程序。');
+rule('main','C / C++','链接时缺少程序入口',/undefined reference to .{0,10}(?:winmain|main)\b|unresolved external symbol .{0,6}(?:winmain|main)\b/i,
+ "ld.exe: undefined reference to 'WinMain'","可能只编译了实现文件，或者入口和链接选项不匹配。",['确认可执行程序只有一个 main，且包含它的源文件参加链接。','多文件任务要列出相关源文件。单独检查模块时可用 gcc -c，不用生成 EXE。'],ps,'Get-ChildItem -File -Filter *.c | Select-String -Pattern "\\bmain\\s*\\("','构建命令包含入口及其依赖的实现文件，链接完成。');
+rule('symbol','C / C++','找不到函数或变量的定义',/undefined reference to|unresolved external symbol/i,
+ "ld.exe: undefined reference to 'ListInsert'","链接器缺少对应实现或库。",['检查实现文件和函数签名。头文件中的声明不能代替定义。','例如使用 gcc main.c list.c -o app.exe，按实际文件名调整。C++ 项目用 g++ 链接。'],ps,'Get-ChildItem -File -Include *.c,*.cpp,*.h -Path .\\*','未定义符号错误消失。');
+rule('dll','C / C++','检查 GCC 依赖及 PATH 顺序',/0xc0000139|-1073741511|cc1(?:plus)?\.exe.*(?:entry point|入口|dll|failed|error)|(?:dll|动态链接库).*无法定位/i,
+ 'cc1.exe: Entry point not found (0xC0000139)','同名 DLL 可能来自不同工具链。where.exe 只能列出候选位置，不能证明实际加载了哪一个。',['在未激活 Conda 的窗口中检查路径，再与原终端比较。','若只在特定环境失败，优先隔离项目终端。修改用户 PATH 前备份原值，保留系统目录，不要手删 DLL。'],ps,'where.exe gcc\nwhere.exe libgmp-10.dll\nwhere.exe libmpfr-6.dll\nwhere.exe libwinpthread-1.dll','重开窗口后同一个测试文件能编译、运行，Python 仍能导入包。');
+rule('gdb','调试','GDB 找不到要启动的程序',/error creating process.*(?:error 2|找不到指定的文件)|program .*does not exist|launch: program .*not found/i,
+ 'Error creating process D:/code/鍔ㄦ€�/test.exe (error 2): 系统找不到指定的文件。\nNo frame selected.',
+ 'EXE 可能未生成、程序路径与构建产物不一致，或者 GDB 无法解析目录名。',['确认 EXE 路径和更新时间。把 launch.json 的 program 与编译命令的 -o 逐项对照。','目录出现乱码时，用英文路径重新加 -g 编译。只调试自己信任的程序。'],ps,'Get-Item .\\test.exe\ngdb -batch -ex "break main" -ex "run" .\\test.exe','出现 hit Breakpoint 并停在对应源码行。');
+rule('task-label','调试','F5 找不到预构建任务',/could not find the task|cannot find task|找不到任务|未找到任务/i,
+ "Could not find the task 'build C'","调试配置引用的任务没有在当前工作区解析到。",['以打开文件夹方式进入项目，打开 .vscode/tasks.json。','让 launch.json 中 preLaunchTask 与 label 完全一致，或设置唯一默认构建任务并用 ${defaultBuildTask}。'],null,null,'Ctrl+Shift+B 和 F5 构建同一个程序。');
+rule('prelaunch','调试','调试前的构建任务失败',/preLaunchTask.*(?:terminated|failed|exit code|失败|错误)/i,
+ "The preLaunchTask 'build' terminated with exit code 1.",'调试尚未开始。该提示可能只是构建失败的结果。',['回到源文件，按 Ctrl+Shift+B。','复制完整编译命令和最早的 error 行进行诊断，避免运行旧的 EXE。'],null,null,'独立构建成功，再按 F5。');
+rule('header','C / C++','编译器找不到头文件',/fatal error: .{1,200}: no such file or directory|cannot open source file|无法打开源文件/i,
+ 'fatal error: list.h: No such file or directory','编译器的包含目录与编辑器智能提示可能不同。',['先区分终端编译失败和仅编辑器标红。检查文件名、大小写和相对路径。','编译器用 -I 指定头文件目录。若编译正常，仅检查 C/C++ 扩展的 compilerPath 和 includePath。'],null,null,'实际编译通过，编辑器能跳转到声明。');
+rule('compile','C / C++','先处理第一条源码错误',/\.(?:c|cc|cpp|h|hpp):\d+(?::\d+)?:\s*(?:fatal )?error:/i,
+ "test.c:7:2: error: expected ';' before 'return'",'编译器已经指出源文件和行号，后续错误可能由同一处语法问题引发。',['在终端按住 Ctrl 点击文件位置。','先看报错行及上一行的分号、括号、类型和变量声明，修改一处后重编译。'],null,null,'第一条错误消失，再判断后续报错。');
+rule('terminal','终端','任务退出，需要上游日志',/terminal process.*(?:failed to launch|exit code: -1)|终端进程启动失败|退出代码[:：]\s*-1\b/i,
+ '终端进程启动失败(退出代码: -1)。','仅有 -1 无法确定原因。普通终端与构建任务可能使用不同的启动参数。',['查看终端顶部是否有编译器或链接器的具体错误。','若没有，在新终端测试 cmd，再检查任务的工作目录和 automationProfile.windows。'],ps,'cmd.exe /d /c echo PROCESS_OK\nGet-Location','终端能执行命令，构建任务的完整输出可见。');
+rule('utf8','终端','中文输出与控制台编码不一致',/涓枃|浣犲ソ|娴嬭瘯|鐢熸垚|锛屼|(?:active code page|活动代码页)[:：]\s*936\b/i,
+ '活动代码页: 936\nEnglish: Hello World!\n涓枃娴嬭瘯','代码页 936 本身有效。仅在程序输出 UTF-8 字节且中文乱码时，尝试切换。',['在 Windows PowerShell 终端内临时切换，再运行同一程序。','若恢复正常，检查工作区是否覆盖用户默认终端。读取 UTF-8 配置请用 Get-Content -Encoding UTF8。'],ps,'chcp.com 65001\n[Console]::InputEncoding = [Text.UTF8Encoding]::new($false)\n[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)\n$OutputEncoding = [Console]::InputEncoding','同一程序的中文可读。关闭本次终端即可撤销临时设置。');
+rule('python-alias','Python','终端命中了 Microsoft Store 别名',/python was not found.*microsoft store|disable this shortcut from settings/i,
+ 'Python was not found; run without arguments to install from the Microsoft Store.','命令行的 python 入口和编辑器选中的解释器可能不同。',['在 Anaconda Prompt 激活目标环境。用 Python: Select Interpreter 选其 python.exe，然后新建终端。','比较终端、脚本、Notebook 的 sys.executable。不要为修正别名把所有 Conda 目录塞进全局 PATH。'],ps,'where.exe python\nGet-Command python -All','在项目终端执行 python 能启动目标环境。');
+rule('kernel','Python','Notebook 内核缺失或不可用',/no module named ['"]?ipykernel|requires (?:the )?ipykernel|kernel.*(?:failed to start|died|not found)|内核.*(?:无法启动|启动失败)/i,
+ "Running cells requires ipykernel package.",'当前内核可能指向已移除的解释器，或缺少 ipykernel。',['右上角选择内核，选目标环境。在该环境的终端检查下面两项。','仅在确认缺失时安装 ipykernel，再重启内核；不要在其他环境反复安装。'],pc,'python -c "import sys; print(sys.executable)"\npython -m pip show ipykernel','新单元格能运行且 sys.executable 与目标路径一致。');
+rule('module','Python','当前解释器找不到模块',/ModuleNotFoundError|No module named/i,
+ "ModuleNotFoundError: No module named 'numpy'",'先检查运行代码的解释器。另一环境安装成功不会让当前环境自动获得这个包。',['在报错脚本或单元格内用 import sys 和 print(sys.executable) 读取实际路径。','对比下方输出。先选对解释器和内核，仍然缺包再核对安装名称。'],pc,'python -c "import sys; print(sys.executable)"\npython -m pip --version','在原本报错的脚本或单元格中重新 import 成功。');
+rule('conda','Python','当前终端无法调用 Conda',/conda.{0,90}(?:not recognized|无法识别|不是内部|command not found)|无法将.{0,8}conda.{0,10}识别/i,
+ "conda : The term 'conda' is not recognized",'普通终端找不到 conda 可以是隔离环境后的正常情况。',['从开始菜单打开 Anaconda Prompt，检查已安装的环境。','使用 conda activate 加真实环境名，在 VS Code 选相同解释器。'], 'Anaconda Prompt','conda info --envs\nwhere python','目标环境标有星号且第一条 Python 路径正确。');
+rule('cuda','Python','PyTorch 没有可用的 CUDA 设备',/torch not compiled with cuda|(?:gpu available|cuda available|cuda\.is_available\(\))\s*[:=]?\s*false|found no nvidia driver/i,
+ 'GPU available: False','可能选中了 CPU 构建、其他解释器，或驱动未就绪。',['先确认处在预期的 AI 环境，再检查驱动和 torch 构建。','若 torch.version.cuda 为 None，核对安装来源。无需仅因驱动显示的 CUDA 版本不同就重装。'],pc,'nvidia-smi\npython -c "import sys,torch; print(sys.executable,torch.__version__,torch.version.cuda,torch.cuda.is_available())"','is_available() 为 True，且小矩阵乘法结果位于 cuda:0。');
+rule('oom','Python','GPU 可用显存不足',/cuda out of memory|torch\.OutOfMemoryError/i,
+ 'torch.OutOfMemoryError: CUDA out of memory','分配显存失败，不能据此判断驱动损坏。',['保存当前训练状态，查看进程占用。关闭自己闲置的 Notebook 内核。','降低 batch size 后重试，检查是否长期保留计算图。'],pc,'nvidia-smi','相同训练步骤可以重复完成，显存占用稳定。');
+rule('wsl-proxy','WSL','WSL 的 localhost 代理没有同步',/localhost.*(?:未镜像|不支持 localhost|not mirrored|not mirror)|wsl.*nat.*localhost/i,
+ 'wsl: 检测到 localhost 代理配置，但未镜像到 WSL。NAT 模式下的 WSL 不支持 localhost 代理。','NAT 模式下 Ubuntu 的 127.0.0.1 通常指向自身。只在需要使用 Windows 本地代理时调整。',['先测试 HTTPS。支持镜像模式的 Windows 11 可备份并合并用户 .wslconfig 的 [wsl2] 设置 networkingMode=mirrored 和 autoProxy=true。','保存所有 WSL 工作后再在 Windows 运行 wsl --shutdown，然后重新进入 Ubuntu。若网络变差，恢复原配置后再重启 WSL。'],ux,'curl -sS -o /dev/null -w "%{http_code}\\n" --max-time 15 https://github.com','重启后警告消失且 HTTPS 测试成功。');
+rule('linux-gcc','WSL','Linux 环境中缺少编译命令',/(?:command ['"]?(?:gcc|g\+\+|make|gdb)['"]? not found|(?:gcc|g\+\+|make|gdb): command not found)/i,
+ "Command 'gcc' not found, but can be installed with:",'Windows 中的编译工具与 WSL 内的 Linux 工具链独立。',['检查当前发行版及工具位置。','Ubuntu 中确认需要后运行 sudo apt update 和 sudo apt install build-essential gdb，核对安装清单。'],ux,'cat /etc/os-release\ncommand -v gcc g++ make gdb','gcc --version 成功且能实际编译测试程序。');
+rule('git-user','Git','Git 缺少提交身份',/author identity unknown|unable to auto-detect email address/i,
+ 'Author identity unknown','本地提交需要作者名称和邮箱。',['确认当前仓库和要公开的署名。','仅需本项目时，分别用 git config --local user.name 和 user.email 设置自己的名称和邮箱。'], 'Git 终端','git config --get user.name\ngit config --get user.email','提交前确认署名和邮箱，避免公开不想披露的地址。');
+rule('network','Git / 网络','网络请求超时或连接被拒绝',/curl: \((?:7|28)\)|failed to connect to|could not resolve host|connection timed out/i,
+ 'curl: (28) Operation timed out after 15002 milliseconds','先确认失败的是域名解析、代理还是目标服务。',['分别检查 Windows 与 WSL 请求是否成功。核对本地代理服务和端口。','以下命令只读访问公开仓库，不能验证推送权限。不要关闭 TLS 校验。'],'Git 终端','git ls-remote https://github.com/git/git.git HEAD','返回提交哈希及 HEAD。');
+rule('java','Java','检查 JDK 与 Java 运行时路径',/JAVA_HOME.*(?:incorrect|not defined|invalid|not set)|javac.*(?:not recognized|不是内部)|UnsupportedClassVersionError/i,
+ 'JAVA_HOME is not defined correctly','编译和运行可能使用不同版本，或工具要求指定 JDK 根目录。',['核对 java、javac 路径与版本。JAVA_HOME 若设置，应指向包含 bin 的根目录。','在 Java: Configure Java Runtime 核对项目 JDK，并重新编译。'],ps,'where.exe java\nwhere.exe javac\njava -version\njavac -version\n$env:JAVA_HOME','编译和运行使用兼容的 JDK。');
+rule('gcc-missing','C / C++','Windows 终端找不到 GCC',/gcc(?:\.exe)?.{0,55}(?:not recognized|不是内部)|无法将.{0,8}gcc.{0,12}识别/i,
+ "gcc : The term 'gcc' is not recognized",'当前 shell 找不到指定的编译器。',['先确认文件是否存在，再检查 PATH。','如果使用 UCRT64，确保项目的任务 command 指向 ucrt64 下的 gcc.exe。'],ps,'where.exe gcc\nTest-Path C:\\msys64\\ucrt64\\bin\\gcc.exe','新终端可编译并运行最小 C 程序。');
+rule('json','配置','设置文件可能存在语法问题',/duplicate object key|expected comma|expected property name|重复的对象键|应为逗号/i,
+ 'settings.json: Duplicate object key','常见情况是粘贴了第二个根对象、相邻字段漏逗号或重复定义终端。',['切换到「配置检查」并粘贴完整文件。','同一层级只保留一个同名键，合并已有终端列表，保存前先备份。'],null,null,'编辑器问题面板没有 JSON 语法错误。');
+
+</script>
+<script>
+'use strict';
+function finding(id,group,title,why,steps=[],check='',level='warn') {
+  return {id,group,title,why,steps,check,level};
+}
+function analyzeLog(input) {
+  const log = input.replace(/\u001b\[[\d;?]*[ -/]*[@-~]/g,'');
+  const hits = rules.filter(r=> r.pattern.test(log));
+  const compile = ['ld-path','locked','main','symbol','header','compile','dll','gcc-missing'];
+  const specific = hits.some(h=>compile.includes(h.id));
+  const filtered = hits.filter(h=>{
+    if (specific && ['terminal','prelaunch'].includes(h.id)) return false;
+    if (h.id==='symbol' && hits.some(i=>i.id==='main')) return false;
+    if (h.id==='module' && hits.some(i=>i.id==='kernel')) return false;
+    return true;
+  }).map(h=>({...h,level:['terminal','utf8'].includes(h.id)?'info':'warn'}));
+  if(filtered.length) return filtered.sort((a,b)=>Number(a.level==='info')-Number(b.level==='info'));
+  if(/(?:error:|fatal:|traceback|错误[:：]|失败|exit code[: ]+[1-9])/i.test(log)) return [];
+  const ok = [
+    [/hit Breakpoint \d+/i,'已命中 GDB 断点','当前程序已暂停。用 F10 单步执行，F5 继续。'],
+    [/GPU computation OK/i,'GPU 测试已完成','该日志表明本次 GPU 测试执行到了结束标记。'],
+    [/working tree clean/i,'Git 工作区干净','本地没有待提交的变化。远程权限需要单独测试。'],
+    [/GCC_BUILD_OK|\bBUILD_OK\b/,'检测到程序输出标记','请核对运行的是本次构建生成的文件。']
+  ].find(([p])=>p.test(log));
+  if(ok) return [finding('ok','状态',ok[1],ok[2],[],'','ok')];
+  if(/终端将被任务重用|terminal will be reused/i.test(log))
+    return [finding('reuse','状态','终端重用提示不代表失败','请核对编译退出码、产物路径及修改时间。没有其他输出时不能仅据此确认构建成功。',[],'','info')];
+  return [];
+}
+
+// Recursive descent for the VS Code JSONC subset. No evaluation or error excerpts.
+function inspectConfig(s) {
+  let p=0,line=1;
+  const out=[];
+  function bad(msg){throw new SyntaxError('第 '+line+' 行 · '+msg)}
+  function step(){if(s[p++]==='\n') line++}
+  function skip(){
+    while(p<s.length){
+      if(/\s/.test(s[p])) step();
+      else if(s.startsWith('//',p)){while(p<s.length&&s[p]!=='\n')step()}
+      else if(s.startsWith('/*',p)){
+        p+=2;while(p<s.length&&!s.startsWith('*/',p))step();
+        if(p>=s.length) bad('块注释未闭合');p+=2;
+      }else break;
+    }
+  }
+  function str(){
+    const start=p++;
+    while(p<s.length){
+      if(s[p]==='"'){
+        p++;
+        try{return JSON.parse(s.slice(start,p))}catch{bad('字符串转义错误，请检查 Windows 路径的双反斜杠')}
+      }
+      if(s[p]==='\n')bad('字符串缺少结束引号');
+      if(s[p]==='\\')p++;
+      step();
+    }
+    bad('字符串未闭合');
+  }
+  function value(depth){
+    if(depth>90)bad('嵌套过深，请分段检查');
+    skip(); const c=s[p];
+    if(c==='"') return str();
+    if(c==='{'||c==='['){
+      const obj=c==='{', end=obj?'}':']', result=obj?Object.create(null):[];
+      const keys=new Map(); p++; skip();
+      while(s[p]!==end){
+        if(p>=s.length)bad('缺少 '+end);
+        if(obj){
+          if(s[p]!=='"') bad('需要带双引号的键名，请检查多余的左花括号');
+          const n=line,k=str();skip();
+          if(keys.has(k)&&out.length<20)out.push(finding('duplicate','JSONC','第 '+n+' 行有重复键','同一对象的第 '+keys.get(k)+' 行已经定义了这个键。',['合并两个键的值，保留一个定义。']));
+          keys.set(k,n);
+          if(s[p]!==':')bad('键名后缺少冒号');
+          p++;result[k]=value(depth+1);
+        }else result.push(value(depth+1));
+        skip();if(s[p]===end)break;
+        if(s[p]!==',')bad('检查上一个值后的逗号或缺失的 '+end);
+        p++;skip();
+      }
+      p++;return result;
+    }
+    const token=/(?:true|false|null|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?)/y;
+    token.lastIndex=p;const m=token.exec(s);
+    if(!m)bad('缺少合法的值');p=token.lastIndex;return JSON.parse(m[0]);
+  }
+  try{
+    const cfg=value(0);skip();
+    if(p!==s.length)bad('根对象后还有内容，检查多余的括号或第二个对象');
+    if(!cfg || typeof cfg!=='object'||Array.isArray(cfg))bad('请提供 settings、tasks 或 launch 的根对象');
+    const def=cfg['terminal.integrated.defaultProfile.windows'];
+    if(def)out.push(finding('profile','终端','此文件指定了 Windows 默认终端','若这是工作区设置，它会优先于用户设置。当前窗口可能仍在复用旧终端。',['比对两个层级的同名设置。希望继承用户设置时，仅移除工作区的该项。','新建终端后运行 chcp.com 检查实际代码页。'],'','info'));
+    if(Object.keys(cfg['terminal.integrated.env.windows']||{}).some(k=>/^path$/i.test(k)))
+      out.push(finding('env','终端','终端环境覆盖了 PATH','检查是否遗漏原 PATH 或将 Conda 与 MSYS2 的库目录同时提前。',['比较普通终端和集成终端的 where.exe gcc 与 where.exe python。']));
+    if(Array.isArray(cfg.tasks)){
+      const defaults=cfg.tasks.filter(t=>t?.group?.kind==='build'&&t.group.isDefault);
+      if(defaults.length>1)out.push(finding('defaults','构建','多个默认构建任务','只保留一个默认任务，或在调试配置里明确指定 label。'));
+      const old=cfg.tasks.some(t=>Array.isArray(t?.args)&&t.args.some(a=>typeof a==='string'&&a.includes('${fileDirname}')&&a.includes('.exe')));
+      if(old)out.push(finding('absolute','构建','输出参数包含绝对目录','这是合法写法。仅当链接器报告中文路径乱码时，才尝试将 cwd 设为源文件目录并改用相对输出名。',[],'','info'));
+    }
+    if(!out.length)out.push(finding('valid','JSONC','语法检查通过','未发现重复键。这里只检查语法和部分常见设置，未校验扩展架构、实际路径或其他设置层级。',[],'','ok'));
+  }catch(e){out.unshift(finding('syntax','JSONC',e instanceof SyntaxError?e.message:'无法解析配置','先检查标记行及上一行，修复后再检查。',['保留原文件备份。对象内部用逗号分隔设置，整个文件只保留一个根对象。']))}
+  return out;
+}
+function diagnose(input,mode='log'){
+  if(input.length>131072) return [finding('limit','输入','内容过长','请裁剪到 128 Ki 个字符以内。',[],'','info')];
+  if(!input.trim()) return [];
+  return mode==='config'?inspectConfig(input):analyzeLog(input);
+}
+function report(list){
+  return ['# VS Code 诊断建议','仅含预设规则与示例命令，未附原始输入。',...list.map(r=>
+    ['## '+r.title,r.why,...r.steps.map((s,i)=>(i+1)+'. '+s),r.command?r.shell+'\n\n~~~\n'+r.command+'\n~~~':'',r.check?'验收 · '+r.check:''].filter(Boolean).join('\n\n')
+  )].join('\n\n');
+}
+if(typeof module!=='undefined')module.exports={rules,diagnose,report};
+
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+function el(tag,content,cls){
+  const node=document.createElement(tag);
+  if(content!=null)node.textContent=content;
+  if(cls)node.className=cls;
+  return node;
+}
+let mode='log',current=[],revision=0;
+const drafts={log:'',config:''};
+const configs=[
+  {group:'配置',title:'重复的终端列表',example:'{\n  "terminal.integrated.profiles.windows": {},\n  "terminal.integrated.profiles.windows": {}\n}'},
+  {group:'配置',title:'漏写逗号',example:'{\n  "editor.fontSize": 15\n  "files.encoding": "utf8"\n}'},
+  {group:'配置',title:'工作区终端覆盖',example:'{\n  // 项目默认终端\n  "terminal.integrated.defaultProfile.windows": "MSYS2 UCRT64",\n}'}
+];
+const library=[...rules,...configs];
+function invalidate(label='已编辑'){
+  revision++;current=[];$('export').disabled=true;$('origin').textContent=label;
+  const txt=$('entry').value;
+  $('count').textContent=txt.length+' 字符';
+  $('cards').replaceChildren(el('article',txt.trim()?'内容已更改，点击「开始诊断」查看结果。':'输入内容，或选择一条示例开始。'));
+}
+function switchMode(target){
+  drafts[mode]=$('entry').value;mode=target;
+  $('entry').value=drafts[mode];invalidate(mode==='log'?'终端日志':'配置文件');
+  for(const id of ['log','config'])$(id).setAttribute('aria-pressed',String(id===mode));
+  $('hint').textContent=mode==='log'?'优先保留首条错误和完整命令。粘贴前可删去令牌、Cookie 和私人路径。':'支持 JSONC 注释和尾逗号。请每次粘贴一个完整的 VS Code 配置对象。';
+  $('entry').placeholder=mode==='log'?'粘贴编译命令和报错…':'粘贴 settings.json、tasks.json 或 launch.json…';
+  const picks=mode==='log'?['ld-path','gdb','module','utf8','wsl-proxy'].map(id=>rules.find(r=>r.id===id)):configs;
+  $('examples').replaceChildren();
+  picks.forEach((r,i)=>addExample($('examples'),r,mode==='log'?['链接失败','GDB 路径','Python 缺包','中文乱码','WSL 代理'][i]:r.title));
+}
+function example(r){
+  switchMode(configs.includes(r)?'config':'log');$('entry').value=r.example;invalidate('示例 / '+r.group);
+  run(false);
+}
+function addExample(parent,r,label){
+  const b=el('button',label);b.onclick=()=>{
+    const dest=configs.includes(r)?'config':'log';
+    if((dest===mode?$('entry').value:drafts[dest]).trim() && !(dest===mode&&$('origin').textContent.startsWith('示例'))&&!confirm('替换此页已输入的内容？'))return;
+    $('dialog').close();example(r);
+  };parent.append(b);
+}
+function run(scroll=true){
+  if(!$('entry').value.trim()){invalidate('等待输入');$('entry').focus();return}
+  current=diagnose($('entry').value,mode);
+  if(!current.length)current=[finding('unknown','待补充','没有匹配的诊断规则','请补充实际执行的命令、第一条错误及其前后几行。没有匹配结果不能证明环境正常。',[],'','info')];
+  $('cards').replaceChildren();$('export').disabled=false;
+  for(const r of current){
+    const item=el('article');item.append(el('span',r.group+' · '+({ok:'已识别',info:'提示',warn:'建议检查'}[r.level]),'tag '+r.level),el('h3',r.title),el('p',r.why));
+    if(r.steps.length){
+      const list=el('ol');r.steps.forEach(s=>list.append(el('li',s)));item.append(list);
+    }
+    if(r.command){
+      const block=el('div',null,'code'),head=el('div',null,'row'),copy=el('button','复制命令'),pre=el('pre',r.command);
+      copy.onclick=async()=>{
+        try{await navigator.clipboard.writeText(r.command);copy.textContent='已复制'}
+        catch{const range=document.createRange();range.selectNodeContents(pre);const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);copy.textContent='已选中，请手动复制'}
+      };
+      head.append(el('span',r.shell),copy);block.append(head,pre);item.append(block);
+    }
+    if(r.check)item.append(el('p','验收 · '+r.check,'check'));
+    $('cards').append(item);
+  }
+  if(scroll && window.innerWidth<=820)document.querySelector('.heading').scrollIntoView();
+}
+$('log').onclick=()=>switchMode('log');$('config').onclick=()=>switchMode('config');
+$('entry').oninput=()=>invalidate();$('entry').onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter')run()};
+$('clear').onclick=()=>{$('entry').value='';invalidate('等待输入');$('entry').focus()};
+$('run').onclick=()=>run();
+$('load').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+  const file=$('file').files[0];$('file').value='';if(!file)return;
+  if(file.size>524288){alert('文件超过 512 KiB，请先截取报错片段。');return}
+  const rev=++revision;
+  try{
+    const value=await file.text();if(rev!==revision)return;
+    switchMode(/\.jsonc?$/i.test(file.name)?'config':'log');$('entry').value=value;invalidate('本地文件');run();
+  }catch{alert('文件读取失败，请直接粘贴文本。')}
+};
+$('export').onclick=()=>{
+  if(!current.length)return;
+  const url=URL.createObjectURL(new Blob([report(current)],{type:'text/markdown;charset=utf-8'}));
+  const a=el('a');a.href=url;a.download='triage-report.md';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+};
+function search(){
+  const q=$('search').value.toLowerCase().trim();$('items').replaceChildren();
+  for(const r of library)if([r.title,r.group,r.example].join(' ').toLowerCase().includes(q))addExample($('items'),r,r.group+' · '+r.title);
+  if(!$('items').childElementCount)$('items').append(el('p','没有找到，试试 GCC、WSL 或 Python。'));
+}
+$('library').onclick=()=>{$('search').value='';search();$('dialog').showModal();$('search').focus()};
+$('close').onclick=()=>$('dialog').close();$('search').oninput=search;
+example(rules[0]);
+
+</script>
+</body></html>

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>报错诊断台 · VS Code Triage</title>
+<link rel="stylesheet" href="src/ui.css">
+</head>
+<body>
+<header><div class="wrap top"><div class="brand"><span class="logo">&gt;_</span> VS Code Triage</div><span class="offline"><i></i> 本地处理 · 不上传日志</span></div></header>
+<main class="wrap">
+<div class="intro"><div><h1>报错诊断台</h1><p>粘贴终端输出或配置文件，找出优先检查的环节。</p></div><button id="library">查看诊断示例 ↗</button></div>
+<section class="grid">
+<div class="input">
+<div class="tabs"><button id="log" aria-pressed="true">终端日志</button><button id="config" aria-pressed="false">配置检查</button></div>
+<div class="editor">
+<div class="bar"><span id="origin">示例</span><button id="clear">清空</button></div>
+<textarea id="entry" aria-label="待诊断内容" spellcheck="false" autocapitalize="off" placeholder="粘贴完整编译命令和第一条报错…"></textarea>
+<div class="meta"><button id="load">打开文本文件</button><input type="file" id="file" accept=".txt,.log,.json,.jsonc" hidden><span id="count"></span></div>
+</div>
+<div class="go"><span>Ctrl / ⌘ + Enter</span><button id="run">开始诊断 <b>→</b></button></div>
+<p class="hint" id="hint"></p>
+<div class="examples"><h3>试一条示例</h3><div id="examples"></div></div>
+</div>
+<section class="result"><div class="heading"><h2>诊断结果</h2><button id="export">导出建议 ↓</button></div><div id="cards" aria-live="polite"></div></section>
+</section>
+<footer><span>VS Code Triage · v1.0</span> <span>规则匹配有局限。命令仅供核对，工具不会执行命令或修改系统。</span></footer>
+</main>
+<dialog id="dialog" aria-labelledby="dt"><div class="heading"><h2 id="dt">诊断示例</h2><button id="close">关闭 ×</button></div><input id="search" aria-label="搜索示例" placeholder="搜索问题、工具或错误关键字"><div id="items"></div></dialog>
+<script src="src/rules.js"></script>
+<script src="src/core.js"></script>
+<script src="src/ui.js"></script>
+</body></html>
